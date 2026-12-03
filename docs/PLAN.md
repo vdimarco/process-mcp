@@ -41,6 +41,7 @@ Writes an agent spec for one ranked step: goal, trigger, inputs, tools or system
 
 Mermaid stays valid Mermaid, so the same file renders on GitHub:
 
+- `flowchart LR` must be line 1. Mermaid 11 (mermaid-cli 12.2.0) fails with a parse error if comments come before it, so header comments go after it.
 - `subgraph` = who (one swimlane per role).
 - Node shapes: `[]` task, `{}` decision, `([ ])` start or end.
 - An edge between subgraphs is a handoff.
