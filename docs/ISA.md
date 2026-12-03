@@ -77,5 +77,5 @@ Each criterion is a yes or no, checked as written.
 ## Open questions
 
 - Does a working day mean 8 hours (affects `d` to minutes)? Default 8h.
-- Which host gives a free public HTTP MCP endpoint with the least setup? Decide before kickoff.
+- Hosting: decided, Vercel (see PLAN.md, Hosting).
 - Is a sponsor prize (Wellknown, Sandcovery) worth chasing? Decide at kickoff.

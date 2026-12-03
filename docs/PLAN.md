@@ -55,7 +55,24 @@ The step table uses the same columns. See `samples/invoice-approval.md`.
 - Python 3.12+, `uv`, and the official `mcp` SDK (FastMCP). This is the same stack as reachy-mini-mcp.
 - Transports: stdio for local clients, and streamable HTTP for the hosted demo URL.
 - `pytest` with fixtures from `samples/`.
-- Demo URL: a small page that sends a pasted map to the tools and shows the ranked table with the Mermaid render. Hosting is likely Vercel. **Deploying needs Vaughn's approval.**
+- Demo URL: a small page that sends a pasted map to the tools and shows the ranked table with the Mermaid render. **Deploying needs Vaughn's approval.**
+
+## Hosting: Vercel (decided 2026-12-03)
+
+One FastAPI app runs as a single Vercel Function. Vercel finds the `app` instance in `app/main.py` without extra config. That one app serves:
+
+- `/mcp`: the FastMCP streamable-HTTP app, mounted with `stateless_http=True` and `json_response=True`. Serverless instances share no memory, so each request has to stand alone.
+- `/api/*`: plain JSON routes that the demo page calls.
+- `/`: the static demo page through `app.frontend()`, served from the CDN.
+
+Why Vercel: the account is already connected ("vdimarco's projects"), it's free, there's one deploy, the page and the MCP endpoint share one URL, and the Vercel MCP tools in this harness can read deploy logs.
+
+Runner-up: a Hugging Face Space with Gradio `launch(mcp_server=True)`, which gives a UI and an MCP endpoint in one file. It lost because no HF account is set up or logged in here, the Space would sleep when idle, and a Gradio UI would look generic in the video.
+
+Caveats:
+- The Hobby plan is for non-commercial use. A hackathon demo fits. If this becomes a sales demo for Uptick, move it to a Pro team or self-host.
+- The Vercel CLI isn't installed. Use `bunx vercel` (CLI 48.1.8 or later) or the Vercel MCP deploy tool. Run `vercel dev` locally before the first deploy.
+- Fallback if the MCP SDK fights the serverless runtime: deploy only the `/api` routes and page on Vercel, and show MCP over stdio in the video.
 
 ## 48-hour schedule (Montreal time)
 
