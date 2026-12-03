@@ -11,6 +11,7 @@ This repo holds design only. The event rules require all building to happen in t
 - `docs/RULES.md`: event rules summary
 - `docs/PLAN.md`: tools, map format, stack, schedule
 - `docs/ISA.md`: done criteria
+- `docs/VIDEO.md`: demo video outline
 - `samples/invoice-approval.mmd` and `.md`: a fictional demo process in both input formats
 
 All sample data is fictional.

@@ -94,4 +94,4 @@ Cut in this order: the LLM polish, the second sample map, the demo page (fall ba
 
 - Dec 3, 09:00: Vaughn enrolls on lablab.
 - Pick the hosting target and confirm the free tier.
-- Outline the video script: problem, map, rank, spec, "map the value stream before you build the agent".
+- Outline the video script: done, see `VIDEO.md`.
