@@ -9,9 +9,26 @@ status: design
 
 ## Ideal State
 
-- **L1:** An MCP client hands the server a real process map and gets back the steps worth automating first, ranked, with an agent spec for each. A prospect watching sees why the waits and handoffs matter.
-- **L2:** Three tools (`parse_map`, `rank_steps`, `draft_agent_spec`) run over stdio and HTTP, are tested, and are shown end to end on fictional invoice-approval data in a video under 5 minutes.
-- **L3:** A complete lablab submission (public repo, demo URL, video, slides, cover) goes in before Dec 13, 11:00 Montreal, built inside the window and using no client data.
+### L3 · One sentence
+
+An MCP server takes a process map, returns the steps worth automating first, ranked, with a draft agent spec for each, and is submitted to Agent Stack 48 by Dec 13, 11:00 Montreal.
+
+### L2 · Summary
+
+Any MCP client can do value-stream analysis as a tool call, and a prospect watching the demo sees that the cost sits in the waits and handoffs.
+
+- `parse_map`, `rank_steps` and `draft_agent_spec` run over stdio and HTTP, with tests.
+- The ranking is deterministic, and steps that need human judgment get an assist mode where a person approves.
+- The demo runs end to end on a fictional invoice-approval map, in a video under 5 minutes.
+- All code is written inside the 48-hour window, with no client data and nothing public until Vaughn approves.
+
+### L1 · Full articulation
+
+Most companies buy AI tools, but their operations stay the same, because nobody maps the real process before automating it. This project turns that thesis into a tool. A user or an agent hands the server a process map, either a Mermaid flowchart with swimlanes and step facts in comments, or a Markdown step table. The server parses it into structured steps with who does each one, its inputs and outputs, touch time, queue time, monthly volume and handoffs.
+
+The ranking then shows where the time goes. It weighs wait load, work load and how rule-bound each step is, so high-volume, rule-bound steps with long queues come first. Steps that need human judgment are not dropped. They are marked for an assist mode where the agent drafts and a person decides. For any ranked step, the server writes an agent spec with goal, trigger, inputs, systems touched, human approval points, a measurable success target and risks. Template logic does this without an API key, so it is testable and repeatable.
+
+The deliverable is a lablab submission for Track 02 (Tools & Toolkits for AI Agents): a public repo, a hosted demo, a video, slides and a cover. All code is written between Dec 11 at 11:00 and Dec 13 at 11:00 Montreal, as the rules require. The design notes in the repo predate kickoff and say so. The demo data is fictional, because the project doubles as a sales demo for Uptick.systems and must never carry client information. Pushing the repo public and deploying the demo wait for Vaughn's approval.
 
 ## Criteria
 
