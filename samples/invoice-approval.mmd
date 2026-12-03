@@ -1,0 +1,62 @@
+%% Invoice approval, current state. FICTIONAL DATA for the demo.
+%% A made-up 200-person parts distributor. No client data.
+%%
+%% Map convention (see docs/PLAN.md § Map format):
+%%   subgraph      = who does the step (a role or team, one swimlane)
+%%   node          = a step; [] task, {} decision, ([ ]) start or end
+%%   edge          = flow; an edge that crosses subgraphs is a handoff
+%%   %% @<id> ...  = step facts: work (touch time), wait (queue time before
+%%                   the step starts), volume (per month), rules
+%%                   (high|medium|low: how rule-bound the step is),
+%%                   judgment (yes|no), inputs, outputs, system
+flowchart LR
+  subgraph Vendor
+    S1([Vendor emails invoice PDF])
+  end
+
+  subgraph AP_Clerk[AP Clerk]
+    S2[Key invoice header into ERP]
+    S3[Three-way match: PO, receipt, invoice]
+    D1{Match OK?}
+    S4[Email buyer about mismatch]
+    S6[Route for approval by amount]
+    S9[Code GL account and tax]
+    S11[Send remittance email]
+  end
+
+  subgraph Buyer
+    S5[Resolve mismatch with vendor and warehouse]
+  end
+
+  subgraph Dept_Manager[Department Manager]
+    S7[Approve invoice up to 5k]
+  end
+
+  subgraph Controller
+    S8[Approve invoice over 5k]
+  end
+
+  subgraph AP_Manager[AP Manager]
+    S10[Run weekly payment batch]
+    E1([Invoice paid])
+  end
+
+  S1 --> S2 --> S3 --> D1
+  D1 -- yes --> S6
+  D1 -- no --> S4 --> S5 --> S3
+  S6 -- up to 5k --> S7 --> S9
+  S6 -- over 5k --> S8 --> S9
+  S9 --> S10 --> S11 --> E1
+
+%% @S1  volume: 900/mo | outputs: invoice PDF | system: email
+%% @S2  work: 6m  | wait: 1d | volume: 900/mo | rules: high   | judgment: no  | inputs: invoice PDF | outputs: ERP invoice draft | system: shared inbox, ERP
+%% @S3  work: 8m  | wait: 4h | volume: 900/mo | rules: high   | judgment: no  | inputs: ERP invoice draft, PO, goods receipt | outputs: match result | system: ERP
+%% @D1  volume: 900/mo | rules: high | judgment: no
+%% @S4  work: 5m  | wait: 1d | volume: 180/mo | rules: medium | judgment: no  | inputs: match result | outputs: mismatch email | system: email
+%% @S5  work: 20m | wait: 3d | volume: 180/mo | rules: low    | judgment: yes | inputs: mismatch email | outputs: corrected PO or credit note | system: email, phone, ERP
+%% @S6  work: 2m  | wait: 2h | volume: 900/mo | rules: high   | judgment: no  | inputs: matched invoice | outputs: approval request | system: ERP
+%% @S7  work: 3m  | wait: 2d | volume: 760/mo | rules: medium | judgment: yes | inputs: approval request | outputs: approval | system: email
+%% @S8  work: 10m | wait: 3d | volume: 140/mo | rules: low    | judgment: yes | inputs: approval request, budget report | outputs: approval | system: email, spreadsheet
+%% @S9  work: 4m  | wait: 1d | volume: 900/mo | rules: high   | judgment: no  | inputs: approved invoice | outputs: coded invoice | system: ERP
+%% @S10 work: 30m | wait: 5d | volume: 4/mo   | rules: medium | judgment: yes | inputs: coded invoices, cash position | outputs: payment batch | system: ERP, bank portal
+%% @S11 work: 2m  | wait: 1d | volume: 900/mo | rules: high   | judgment: no  | inputs: payment batch | outputs: remittance email | system: email
