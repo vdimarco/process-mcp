@@ -1,7 +1,7 @@
 // Swimlane renderer for a parsed process map. Pure function: map -> SVG string.
 export function swimlaneSVG(map, opts = {}) {
-  const NS = 14;                       // base font size
-  const COLW = 236, NODEW = 172, NODEH = 88, LANEPAD = 20, HEADW = 118, TOP = 16, GAP = 14;
+  const NS = 15.5;                       // base font size
+  const COLW = 226, NODEW = 190, NODEH = 94, LANEPAD = 18, HEADW = 112, TOP = 12, GAP = 14;
   const PALETTE = [
     ["#eef3fb", "#4f73ad"], ["#eef7f1", "#3f8763"], ["#fbf3e8", "#b07a2e"], ["#f5eefa", "#7d5ca6"],
     ["#fbeef0", "#ad5566"], ["#eaf5f6", "#3d8790"], ["#f4f2ea", "#80784f"], ["#f0f0f2", "#6b6e74"],
@@ -68,10 +68,10 @@ export function swimlaneSVG(map, opts = {}) {
     parts.push(`<rect x="6" y="${ly}" width="${HEADW - 14}" height="${lh}" rx="14" fill="${stroke}" fill-opacity=".12"/>`);
     const words = esc(w).toUpperCase().split(/\s+/);
     const lines = []; let cur = "";
-    for (const wd of words) { if ((cur + " " + wd).trim().length > 12 && cur) { lines.push(cur); cur = wd; } else cur = (cur + " " + wd).trim(); }
+    for (const wd of words) { if ((cur + " " + wd).trim().length > 9 && cur) { lines.push(cur); cur = wd; } else cur = (cur + " " + wd).trim(); }
     if (cur) lines.push(cur);
     const ty = ly + lh / 2 - (lines.length - 1) * 8;
-    lines.forEach((ln, j) => parts.push(`<text x="${(HEADW - 8) / 2 + 2}" y="${ty + j * 16 + 4}" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing=".08em" fill="${stroke}">${ln}</text>`));
+    lines.forEach((ln, j) => parts.push(`<text x="${(HEADW - 8) / 2 + 2}" y="${ty + j * 17 + 4}" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing=".05em" fill="${stroke}">${ln}</text>`));
   });
   // Edges under nodes.
   const labels = [];
@@ -109,24 +109,24 @@ export function swimlaneSVG(map, opts = {}) {
     parts.push(`<g filter="url(#${isHot ? "glow" : "sh"})"><rect x="${p.x}" y="${p.y}" width="${NODEW}" height="${NODEH}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${isHot ? 3 : 1.5}"/></g>`);
     if (s.kind === "decision") parts.push(`<path d="M${p.x + NODEW - 18},${p.y + 8} l8,8 l-8,8 l-8,-8 z" fill="none" stroke="${stroke}" stroke-width="1.5"/>`);
     const pad = s.kind === "start" || s.kind === "end" ? 22 : 13;
-    parts.push(`<rect x="${p.x + pad}" y="${p.y + 10}" width="${8 + s.id.length * 7}" height="16" rx="4" fill="${badge}"/>`);
-    parts.push(`<text x="${p.x + pad + 4}" y="${p.y + 22}" font-size="10.5" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace" fill="${sub}">${esc(s.id)}</text>`);
-    if (r && r.score != null && s.kind === "task") parts.push(`<text x="${p.x + NODEW - 12}" y="${p.y + 22}" text-anchor="end" font-size="10.5" font-weight="700" fill="${stroke}">${r.mode === "assist" ? "assist" : "fit " + Math.round(r.score)}</text>`);
-    wrap(s.name, s.kind === "start" || s.kind === "end" ? 18 : 22).forEach((ln, j) => parts.push(`<text x="${p.x + pad}" y="${p.y + 44 + j * 17}" font-size="${NS - 0.5}" font-weight="600" fill="${ink}">${esc(ln)}</text>`));
+    parts.push(`<rect x="${p.x + pad}" y="${p.y + 10}" width="${9 + s.id.length * 7.6}" height="17" rx="4" fill="${badge}"/>`);
+    parts.push(`<text x="${p.x + pad + 4}" y="${p.y + 23}" font-size="11.5" font-weight="700" font-family="ui-monospace,Menlo,Consolas,monospace" fill="${sub}">${esc(s.id)}</text>`);
+    if (r && r.score != null && s.kind === "task") parts.push(`<text x="${p.x + NODEW - 12}" y="${p.y + 22}" text-anchor="end" font-size="11.5" font-weight="700" fill="${stroke}">${r.mode === "assist" ? "assist" : "fit " + Math.round(r.score)}</text>`);
+    wrap(s.name, s.kind === "start" || s.kind === "end" ? 17 : 21).forEach((ln, j) => parts.push(`<text x="${p.x + pad}" y="${p.y + 46 + j * 19}" font-size="${NS}" font-weight="600" fill="${ink}">${esc(ln)}</text>`));
     const facts = [];
     if (s.work_min != null) facts.push(`${mins(s.work_min)} work`);
     if (s.wait_min != null) facts.push(`waits ${mins(s.wait_min)}`);
     if (s.volume_per_month != null) facts.push(`${num(s.volume_per_month)}/mo`);
-    if (facts.length) parts.push(`<text x="${p.x + pad}" y="${p.y + NODEH - 11}" font-size="11" fill="${sub}">${esc(facts.join(" · "))}</text>`);
+    if (facts.length) parts.push(`<text x="${p.x + pad}" y="${p.y + NODEH - 11}" font-size="11.5" fill="${sub}">${esc(facts.join(" · "))}</text>`);
   }
   // Edge labels on top.
   const placed = [];
   for (const l of labels) {
-    const w = l.txt.length * 6.3 + 14;
+    const w = l.txt.length * 6.9 + 16;
     for (let k = 0; k < 8 && placed.some((q) => Math.abs(q.x - l.x) < (q.w + w) / 2 + 4 && Math.abs(q.y - l.y) < 21); k++) l.y += 22;
     placed.push({ x: l.x, y: l.y, w });
-    parts.push(`<rect x="${l.x - w / 2}" y="${l.y - 10}" width="${w}" height="19" rx="9.5" fill="#ffffff" stroke="#d6d3cc"/>`);
-    parts.push(`<text x="${l.x}" y="${l.y + 4}" text-anchor="middle" font-size="11" fill="#44484d">${esc(l.txt)}</text>`);
+    parts.push(`<rect x="${l.x - w / 2}" y="${l.y - 10}" width="${w}" height="21" rx="10.5" fill="#ffffff" stroke="#d6d3cc"/>`);
+    parts.push(`<text x="${l.x}" y="${l.y + 5}" text-anchor="middle" font-size="12" fill="#44484d">${esc(l.txt)}</text>`);
   }
   parts.push("</svg>");
   return { svg: parts.join(""), width: W, height: H };

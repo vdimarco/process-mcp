@@ -79,6 +79,7 @@
       radial-gradient(circle at 1px 1px, #e9e6df 1px, transparent 0) 0 0 / 18px 18px, #fdfcf9; padding: 18px; overflow: auto; min-height: 120px; }
   .map-frame svg { display: block; margin: 0 auto; height: auto; }
   .map-modal .map-frame { overflow: auto; }
+  .bleed { width: min(1640px, calc(100vw - 32px)); position: relative; left: 50%; transform: translateX(-50%); }
   .map-frame.fit svg { width: 100% !important; max-width: 100% !important; }
   .map-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0 0; }
   .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-right: auto; }
@@ -117,7 +118,7 @@
 <section id="mapHero">
   <h2>The invoice process, mapped</h2>
   <p class="sub">A fictional 200-person distributor, drawn from its Mermaid map. One swimlane per role, with hands-on time, waiting time and monthly volume on every step. Colours and fit scores come from <code>rank_steps</code>.</p>
-  <div class="map-frame fit" id="diagHero"><p class="muted">Drawing the map…</p></div>
+  <div class="bleed"><div class="map-frame fit" id="diagHero"><p class="muted">Drawing the map…</p></div></div>
   <div class="map-tools">
     <div class="legend">
       <span><i class="auto"></i>Agent can run it</span>
@@ -269,7 +270,7 @@ function fitSvg(el) {
   const natural = Number(svg.getAttribute("width"));
   const room = el.clientWidth - 36;
   const inModal = el.closest(".map-modal");
-  const w = inModal ? room : Math.max(Math.min(natural, room), natural * 0.62);
+  const w = inModal ? room : Math.max(Math.min(natural, room), Math.min(natural, 980));
   svg.style.width = `${w}px`;
   svg.style.height = "auto";
 }
