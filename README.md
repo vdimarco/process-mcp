@@ -1,17 +1,14 @@
-# process-map-mcp
+# Process Map MCP
 
-An MCP server that turns a process map into a ranked list of steps to automate, with a draft agent spec for each one. Map the value stream before you build the agent.
+A voice agent calls a process owner or joins Zoom or Google Meet, maps how work moves between people, and asks the people doing the work to check the map. An MCP client can then rank the steps and draft an automation brief from a specific map revision.
 
-Built for Agent Stack 48 (lablab.ai), Track 02: Tools & Toolkits for AI Agents.
+## Kickoff rehearsal
 
-## Status
+Two people can rehearse the five-minute invoice interview and review using the [role cards](samples/voice-rehearsal.md). One plays the AP manager and the other the clerk. A facilitator reads the agent’s questions. Keep the clerk’s card private until the review. The [judges’ run of show](docs/VIDEO.md) describes which moments to capture from the working product during the event.
 
-This repo holds design only. The event rules require all building to happen in the 48-hour window (Dec 11 to 13, 2026). The files in `docs/` and `samples/` were written before kickoff. All code will be written during the window.
+This is pre-kickoff design and fictional sample data for Agent Stack 48, Track 02. Building begins after the kickoff briefing on December 11 at 11:00 Montreal time. Phone, Zoom, Meet and the MCP tools still need live testing.
 
-- `docs/RULES.md`: event rules summary
-- `docs/PLAN.md`: tools, map format, stack, schedule
-- `docs/ISA.md`: done criteria
-- `docs/VIDEO.md`: demo video outline
-- `samples/invoice-approval.mmd` and `.md`: a fictional demo process in both input formats
-
-All sample data is fictional.
+- [Build plan and transport choices](docs/PLAN.md)
+- [Acceptance criteria](docs/ISA.md)
+- [Event rules and submission timing](docs/RULES.md)
+- [Original invoice process as a table](samples/invoice-approval.md) and [as Mermaid](samples/invoice-approval.mmd)

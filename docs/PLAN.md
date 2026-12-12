@@ -1,14 +1,35 @@
 # Plan: process-map MCP server
 
-Status: design only. The event rules say all building happens in the 48-hour window (Dec 11, 11:00 to Dec 13, 11:00 Montreal). See `RULES.md`. Before kickoff, this repo holds only docs and sample data.
+Status: design only. The event rules say all building happens in the 48-hour window (from Dec 11 at 11:00 Montreal, with a planning cutoff of Dec 13 at 10:00). See `RULES.md`. Before kickoff, this repo holds only docs and sample data.
 
 ## The pitch
 
-Most companies buy AI tools, but their operations stay the same, because nobody maps the real process before automating it. This MCP server takes a process map and returns the steps worth automating first, with a draft agent spec for each one. Any MCP client (Claude, Cursor, an agent) can then do value-stream analysis as a tool call.
+Ask the manager how invoice entry works. Then ask the clerk which invoices they actually key. Process Map MCP turns those conversations into a reviewable map and gives another agent the revised scope for automation. The hiring question is concrete: how much manual work would a pilot actually reach?
 
-Track: **Track 02, Tools & Toolkits for AI Agents** (MCP servers are named in the track).
+Track 02, Tools & Toolkits for AI Agents. Voice is the main input. The same map remains available as structured data to other MCP clients. Use fictional data throughout the demo.
 
-It also works as a sales demo for Uptick.systems AI BizOps. A prospect sees their own process ranked in minutes. Public repo and demo use **fictional data only**.
+## Voice and review flow
+
+| Entry | Proposed transport | First live check at kickoff |
+|---|---|---|
+| Call me | ElevenLabs agent on a Twilio number enabled for outbound calls. The participant requests their own callback. | A test handset rings, the participant speaks and hears a relevant follow-up, and the resulting draft appears. |
+| Join Zoom | Recall.ai joins a host-provided link as a named AI participant and connects both directions of meeting audio to ElevenLabs. | Admit the bot to a private Zoom room. Have the clerk interrupt or correct a readback, then check the resulting revision. |
+| Join Google Meet | Same Recall.ai integration with a Meet link. | Repeat in a separate private Meet room with a new session. Check audibility in both directions and that ending the session removes the bot. |
+
+Use the [US West 2 workspace](https://us-west-2.recall.ai/dashboard/agents/elevenlabs) for both meeting platforms. In its ElevenLabs settings, select the data residency of the ElevenLabs agent. Recall’s workspace region and ElevenLabs’ data residency are separate settings. For the callback, check for an existing Twilio voice number or verified outbound caller ID before provisioning a number.
+
+First-hour dependencies are an ElevenLabs agent and credentials, a Twilio number permitted to call the test handset, a Recall workspace connected to that agent, and a host for each test room. Verify the agent’s PCM setting for Recall and actual telephone audio independently. The providers handle the live audio connection. Our service handles map operations and session state. [ElevenLabs outbound call API](https://elevenlabs.io/docs/api-reference/integrations/twilio/outbound-call) · [Recall meeting platforms](https://docs.recall.ai/docs/meeting-agents-overview) · [Recall’s ElevenLabs integration](https://docs.recall.ai/docs/meeting-agents-elevenlabs)
+
+Each session starts with the agent introducing itself and asking permission to capture and share process notes. Only open the reviewer session after that participant accepts. Start with the reviewer’s own walkthrough, then read back specific differences. A declined or missed callback, rejected meeting admission or interrupted session leaves the map at its last confirmed state. Offer a fresh session against that revision.
+
+The primary demo follows a requested callback with a separate clerk review in Zoom or Meet. Both meeting routes get their own live check. If phone provisioning delays the first interview, use an admitted meeting for the interview and label phone pending until it passes. The [role cards](../samples/voice-rehearsal.md) and [run of show](VIDEO.md) cover the same story.
+
+## MCP operations for voice
+
+- Create a draft with stable map and step IDs from elicited claims. Each claim carries its role, session, source turn or excerpt, and review status. Capture steps, owners, handoffs, exceptions and missing facts. Ask which speaker owns an account when meeting audio is ambiguous.
+- Retrieve the exact revision and its open questions when a stakeholder joins. Bind the invited reviewer to their session and scope. Keep phone numbers and meeting URLs out of exported maps.
+- Propose a field or edge correction against that revision. Display it beside the earlier account. Apply the change after explicit readback confirmation and keep both sources. A disagreement remains visible for a named owner. A retry must not duplicate an edit and a stale review must be reconciled before it can replace a newer one.
+- Persist revisions and review decisions in durable storage across provider callbacks and serverless instances. Limit each session to its assigned map. Run ranking and spec drafting against an explicit revision and return that revision with the result. Surface unknown metrics as unknown and mark partial rankings as provisional.
 
 ## Tools
 
@@ -55,7 +76,7 @@ The step table uses the same columns. See `samples/invoice-approval.md`.
 - Python 3.12+, `uv`, and the official `mcp` SDK (FastMCP). This is the same stack as reachy-mini-mcp.
 - Transports: stdio for local clients, and streamable HTTP for the hosted demo URL.
 - `pytest` with fixtures from `samples/`.
-- Demo URL: a small page that sends a pasted map to the tools and shows the ranked table with the Mermaid render. **Deploying needs Vaughn's approval.**
+- Demo URL: a small page for requesting a callback, joining a meeting, viewing the attributed map, and comparing the reviewed revision with the draft. **Deploying needs Vaughn's approval.**
 
 ## Hosting: Vercel (decided 2026-12-03)
 
@@ -78,20 +99,12 @@ Caveats:
 
 | When | Work |
 |---|---|
-| Thu 11:00 to 12:00 | Kickoff and Q&A. Check the event form for anything that changed. Check Wellknown and Sandcovery fit. |
-| Thu 12:00 to 18:00 | Scaffold. `parse_map` for Mermaid and tables, with tests on both samples. MCP server on stdio, tested from Claude. |
-| Thu evening | `rank_steps`, with tests, tuned on the sample. |
-| Fri morning | `draft_agent_spec`, with tests. End-to-end run in an MCP client. |
-| Fri afternoon | HTTP transport and the demo page. Ask Vaughn before going public with the repo and before deploying. |
-| Fri evening | A second fictional map (employee onboarding or support ticket triage) to show it generalizes. README and architecture diagram. |
-| Sat 06:00 to 09:00 | Record the video (under 5 minutes), slides as PDF, 16:9 cover image. Submit by 09:00. Hard deadline 11:00. |
+| Fri 11:00 to 12:00 | After the kickoff briefing, verify the event form, provider access and permissions. Open a test handset and two private rooms. Prove a two-way exchange on each route as access becomes available. |
+| Fri afternoon | Ship one vertical slice: voice interview, structured draft, durable revision and readback. Get it working from a blank map. |
+| Fri evening | Connect a second participant by a different route. Exercise confirm, correct, disagree, decline and duplicate callback. |
+| Sat morning | Finish remaining transport checks, then run parse, rank and spec in a real MCP client on the reviewed revision. Test both original import fixtures. |
+| Sat afternoon | Finish the map comparison and pilot brief, deploy with approval and exercise the public judge path with fictional data. |
+| Sat evening | Rehearse twice with separate participants, including an unexpected correction. Record a successful phone and meeting exchange while both people are available. |
+| Sun 06:00 to 09:00 | Record final video under five minutes, export slides and cover, verify the demo from outside the workspace and submit by 09:00. The live dashboard lists a 10:00 cutoff. |
 
-## Cut list if time runs short
-
-Cut in this order: the LLM polish, the second sample map, the demo page (fall back to a hosted MCP endpoint plus a recorded client session), the table input format.
-
-## Before kickoff (allowed: not building)
-
-- Dec 3, 09:00: Vaughn enrolls on lablab.
-- Pick the hosting target and confirm the free tier.
-- Outline the video script: done, see `VIDEO.md`.
+Cut optional LLM polish, the second process example and cosmetic UI work first. Keep the second-person review, source history and visible workload correction in the demo.

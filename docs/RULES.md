@@ -8,9 +8,10 @@ Read on 2026-12-02 from the event page, the lablab Rule Book (/hackathon-rules) 
 |---|---|---|
 | Kickoff and build start | Dec 11, 17:00 | Dec 11, 11:00 |
 | Live Q&A on Discord | Dec 11, 18:00 | Dec 11, 12:00 |
-| Submissions close | Dec 13, 17:00 | Dec 13, 11:00 |
+| Submissions close on the live dashboard | Dec 13, 16:00 | Dec 13, 10:00 |
+| Submissions close on the event schedule | Dec 13, 17:00 | Dec 13, 11:00 |
 
-The Rule Book adds a five-minute grace period. Only organizers can extend a deadline. Plan to submit by 09:00 Montreal on Dec 13.
+The [live dashboard](https://lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon/live) and the [event schedule](https://lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon#schedule) disagree by an hour. Use the earlier live cutoff for planning and aim to submit by 09:00 Montreal on Dec 13. The general Rule Book mentions five minutes of grace.
 
 ## Pre-built code
 
@@ -53,4 +54,4 @@ Team size limits, eligibility rules, main prize amounts, and when the submission
 
 ## Enrollment
 
-Approval is not instant. Vaughn enrolls himself (reminder set for Dec 3, 09:00).
+LabLab confirmed enrollment by email. Its follow-up says a linked Discord account is required for participation. Check the connection in the LabLab profile before kickoff.

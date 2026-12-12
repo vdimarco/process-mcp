@@ -1,39 +1,16 @@
-# Video script outline
+# Judges’ demo run of show
 
-Target: 4:00 to 4:30. Hard limit under 5:00, MP4, under 300 MB (ISC-20). Record Sat 06:00 to 08:00 Montreal.
+Target 4:20. Record during the event. Use the [fictional manager and clerk role cards](../samples/voice-rehearsal.md). Keep a clock on the recording and trim greetings or waiting-room time first. Label cuts between separate sessions.
 
-All data on screen is the fictional invoice-approval map. No client names, no real screens.
+| Time | Action | What judges can verify |
+|---|---|---|
+| 0:00–0:20 | Start on an empty map. The presenter asks, “If I’m paying to automate invoice entry, how many invoices would it actually touch?” The manager selects **Call me**. | A concrete buying decision and a real ringing phone. |
+| 0:20–1:15 | Let judges hear the interviewer ask permission, get the manager’s walkthrough and clarify monthly volume. Read back the first map. | A manager-attributed draft with manual entry, matching, an exception handoff and a provisional 90 hours/month. |
+| 1:15–2:30 | Switch to the clerk’s invited Zoom or Meet session. Let the agent ask an open question. Play the clerk’s explanation about the 300 invoices that bypass keying. Pause on the proposed branch before the clerk confirms it. | A second person can challenge a specific claim in a separate conversation. |
+| 2:30–3:20 | Let the clerk hear and confirm the readback. Open the before/after map. Click the manual-volume field to reveal the two accounts. | A branch feeding matching, 600 manually entered, and 60 estimated hours/month. Buyer turnaround still has an open question. |
+| 3:20–4:05 | Use a separate MCP client to rank the reviewed revision and request its S2 brief. Expand the scope and human approval fields. | An actual tool result tied to revision 2. The brief covers manual entry. The controller keeps approval over $5,000. |
+| 4:05–4:20 | Close on the reviewed map and the live demo and repo links. | “One follow-up changed which invoices we’d automate. You can trace that decision back to the person who does the work.” |
 
-Numbers marked `[from rank_steps]` come from the real tool output on recording day. Don't fill them in by hand.
+Use whichever meeting platform passes the live two-way test first for the featured review. Check the other independently and list each platform’s actual status. If a carrier or host prevents a live segment, use a clearly identified recording of a successful event-window run when available. A facilitator read-through is for rehearsal only.
 
-## Beats
-
-| # | Time | Beat | On screen | Voice-over (draft) |
-|---|---|---|---|---|
-| 1 | 0:00 to 0:20 | Hook | The rendered map, `samples/invoice-approval.png` | "This invoice takes about 25 minutes of real work. It takes 10 days to get paid. Where do the other nine and a half days go?" |
-| 2 | 0:20 to 0:50 | Problem | One slide with the thesis line | "Most companies buy AI tools, but their operations stay the same, because nobody maps the real process first. So agents get built for the wrong steps." |
-| 3 | 0:50 to 1:30 | The map | The `.mmd` file next to its render. Zoom on one `%% @S2` fact line. | "This is a normal Mermaid flowchart. Swimlanes are who does the work. Comment lines carry the facts: touch time, wait time, volume, how rule-bound the step is. It still renders on GitHub." |
-| 4 | 1:30 to 2:10 | `parse_map` | Claude Code calls the tool. The JSON result shows 13 nodes and the handoff edges. | "I give it to Claude. It calls `parse_map` and gets back structured steps. Every handoff between people is flagged, because that is where work waits." |
-| 5 | 2:10 to 3:00 | `rank_steps` | The ranked table on the demo page. Highlight the top 3 and the assist rows. | "`rank_steps` weighs wait, work and how rule-bound each step is. Keying and matching come out on top: `[from rank_steps]` hours of waiting a month. The approvals are marked assist. The agent drafts, a person still decides." |
-| 6 | 3:00 to 3:40 | `draft_agent_spec` | The spec for S2 and the spec for S7, side by side | "For each step, `draft_agent_spec` writes the agent brief: trigger, inputs, systems, where a human approves, and a success target, like wait cut from a day to an hour at 900 invoices a month. No API key needed." |
-| 7 | 3:40 to 4:05 | It's a tool, not a demo | The hosted `/mcp` URL in a client config, then a second fictional map ranked | "It's an MCP server, so any agent can run this analysis. Here it is on a different process." (Cut the second map if it got cut in the build.) |
-| 8 | 4:05 to 4:20 | Close | Thesis line, repo URL, demo URL | "Map the value stream before you build the agent." |
-
-## Recording notes
-
-- Record the screen at 1920x1080. The cover and slides are 16:9 too.
-- Record beats 4 to 7 live against the deployed demo if it's up. Otherwise record locally over stdio, which is the PLAN fallback.
-- Record the voice-over separately and cut to it. Clean the audio before the final export.
-- Check with `ffprobe`: duration, container, size.
-
-## Judging criteria and where each one shows
-
-- Technical execution: beats 4 to 6, real tool calls with no mock-ups.
-- Innovation: beat 3, a process map as plain Mermaid that an agent can read.
-- Practical utility: beat 1, the 25 minutes against 10 days, and the success target in beat 6.
-- Demonstrated functionality: beat 7, a second map and a hosted endpoint.
-
-## Open
-
-- Voice: Vaughn's own voice or the DA voice? Default: Vaughn's.
-- Does the 10-day number hold up once `rank_steps` computes it? If it changes, change the hook line.
+Export MP4 under five minutes and 300 MB. Verify with ffprobe. Capture the public demo only after approval to deploy. If necessary, record the functioning MCP client locally.
