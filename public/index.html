@@ -78,6 +78,7 @@
   .map-frame { position: relative; border: 1px solid var(--line); border-radius: 14px; background:
       radial-gradient(circle at 1px 1px, #e9e6df 1px, transparent 0) 0 0 / 18px 18px, #fdfcf9; padding: 18px; overflow: auto; min-height: 120px; }
   .map-frame svg { display: block; margin: 0 auto; height: auto; }
+  .map-modal .map-frame { overflow: auto; }
   .map-frame.fit svg { width: 100% !important; max-width: 100% !important; }
   .map-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0 0; }
   .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-right: auto; }
@@ -115,7 +116,7 @@
 
 <section id="mapHero">
   <h2>The invoice process, mapped</h2>
-  <p class="sub">A fictional 200-person distributor. One swimlane per role, with hands-on time, waiting time and monthly volume on every step. Colours come from <code>rank_steps</code>: where an agent could run the step, and where it should only assist.</p>
+  <p class="sub">A fictional 200-person distributor, drawn from its Mermaid map. One swimlane per role, with hands-on time, waiting time and monthly volume on every step. Colours and fit scores come from <code>rank_steps</code>.</p>
   <div class="map-frame fit" id="diagHero"><p class="muted">Drawing the map…</p></div>
   <div class="map-tools">
     <div class="legend">
@@ -233,22 +234,7 @@
 </main>
 
 <script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-mermaid.initialize({
-  startOnLoad: false,
-  theme: "base",
-  themeVariables: {
-    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
-    fontSize: "13px",
-    primaryColor: "#ffffff",
-    primaryBorderColor: "#b9bcc2",
-    lineColor: "#8d9196",
-    clusterBkg: "#f7f6f2",
-    clusterBorder: "#d9d6cf",
-    edgeLabelBackground: "#fdfcf9",
-  },
-  flowchart: { htmlLabels: true, curve: "basis", nodeSpacing: 34, rankSpacing: 54, padding: 14, diagramPadding: 12 },
-});
+import { swimlaneSVG } from "./swimlane.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -276,112 +262,29 @@ $("config").textContent = JSON.stringify({ mcpServers: { "process-map": { type: 
 $("ccCmd").textContent = `claude mcp add --transport http process-map ${endpoint}`;
 
 // --- Diagrams -------------------------------------------------------------
-const LANES = [
-  ["#eef3fb", "#5b7fb8"], ["#eef7f1", "#4f9470"], ["#fbf3e8", "#c08a3e"], ["#f5eefa", "#8a67b0"],
-  ["#fbeef0", "#b8606f"], ["#eef7f8", "#4a9099"], ["#f6f4ec", "#8c8560"], ["#f0f0f2", "#76797f"],
-];
-const mins = (m) => {
-  if (m == null) return null;
-  if (m >= 480 && m % 480 === 0) return `${m / 480}d`;
-  if (m >= 60 && m % 60 === 0) return `${m / 60}h`;
-  return `${Math.round(m)}m`;
-};
-const clean = (t) => String(t ?? "").replace(/["\[\]{}()<>|#;`]/g, " ").replace(/\s+/g, " ").trim();
-
-function toMermaid(map, opts = {}) {
-  const rank = opts.rank ? new Map(opts.rank.steps.map((s) => [s.id, s])) : null;
-  const top = new Set((opts.rank?.steps || []).filter((s) => s.mode === "automate").slice(0, 3).map((s) => s.id));
-  // Lanes in the order work first reaches them.
-  const order = [];
-  const seen = new Set();
-  const byId = new Map(map.steps.map((s) => [s.id, s]));
-  const visit = (s) => { const w = s.who || "Unassigned"; if (!seen.has(w)) { seen.add(w); order.push(w); } };
-  map.steps.filter((s) => s.kind === "start").forEach(visit);
-  for (const e of map.edges) { visit(byId.get(e.from)); visit(byId.get(e.to)); }
-  map.steps.forEach(visit);
-  const lanes = new Map(order.map((w) => [w, []]));
-  for (const s of map.steps) lanes.get(s.who || "Unassigned").push(s);
-
-  const facts = (s) => {
-    const bits = [];
-    if (s.work_min != null) bits.push(`${mins(s.work_min)} work`);
-    if (s.wait_min != null) bits.push(s.wait_min >= 480 ? `<b>waits ${mins(s.wait_min)}</b>` : `waits ${mins(s.wait_min)}`);
-    if (s.volume_per_month != null) bits.push(`${fmt(s.volume_per_month)}/mo`);
-    return bits.join(" · ");
-  };
-  const node = (s) => {
-    const f = s.kind === "task" || s.kind === "decision" ? facts(s) : (s.volume_per_month != null ? `${fmt(s.volume_per_month)}/mo` : "");
-    const html = `<div class='nd'><span class='id'>${s.id}</span><span class='nm'>${clean(s.name)}</span>${f ? `<span class='f'>${f}</span>` : ""}</div>`;
-    if (s.kind === "decision") return `${s.id}{"${html}"}`;
-    if (s.kind === "start" || s.kind === "end") return `${s.id}(["${html}"])`;
-    return `${s.id}["${html}"]`;
-  };
-  const out = ["flowchart LR"];
-  const styles = [];
-  [...lanes.keys()].forEach((who, i) => {
-    out.push(`  subgraph L${i}["${clean(who)}"]`);
-    out.push("    direction LR");
-    for (const s of lanes.get(who)) out.push(`    ${node(s)}`);
-    out.push("  end");
-    const [fill, stroke] = LANES[i % LANES.length];
-    styles.push(`  style L${i} fill:${fill},stroke:${stroke},stroke-width:1.5px,color:${stroke}`);
-  });
-  const hand = [];
-  map.edges.forEach((e, i) => {
-    const parts = [e.label, e.volume_per_month ? `${fmt(e.volume_per_month)}/mo` : null].filter(Boolean).map(clean);
-    out.push(parts.length ? `  ${e.from} -->|"${parts.join(" · ")}"| ${e.to}` : `  ${e.from} --> ${e.to}`);
-    if (e.handoff) hand.push(i);
-  });
-  out.push(...styles);
-  out.push("  classDef base fill:#ffffff,stroke:#b9bcc2,stroke-width:1.2px,color:#1b1d1f");
-  out.push("  classDef ends fill:#2b2f33,stroke:#2b2f33,color:#ffffff");
-  out.push("  classDef auto fill:#e3f1ea,stroke:#1f6f52,stroke-width:2px,color:#123c2e");
-  out.push("  classDef assist fill:#fdf0de,stroke:#b8741f,stroke-width:2px,color:#5a3608");
-  out.push("  classDef hot fill:#d6efe2,stroke:#1f6f52,stroke-width:3px,color:#123c2e");
-  const cls = { base: [], ends: [], auto: [], assist: [] };
-  for (const s of map.steps) {
-    if (s.kind === "start" || s.kind === "end") cls.ends.push(s.id);
-    else if (rank && rank.get(s.id)?.mode === "assist") cls.assist.push(s.id);
-    else if (rank && top.has(s.id)) cls.auto.push(s.id);
-    else if (rank && rank.get(s.id)?.mode === "automate") cls.auto.push(s.id);
-    else cls.base.push(s.id);
-  }
-  for (const [k, ids] of Object.entries(cls)) if (ids.length) out.push(`  class ${ids.join(",")} ${k}`);
-  if (opts.highlight?.length) out.push(`  class ${opts.highlight.join(",")} hot`);
-  out.push("  linkStyle default stroke:#8d9196,stroke-width:1.6px");
-  if (hand.length) out.push(`  linkStyle ${hand.join(",")} stroke:#c2571b,stroke-width:2.2px,stroke-dasharray:6 4`);
-  return out.join("\n");
+// Swimlane maps drawn from the parsed map: one band per role, steps placed in flow order.
+function fitSvg(el) {
+  const svg = el.querySelector("svg");
+  if (!svg) return;
+  const natural = Number(svg.getAttribute("width"));
+  const room = el.clientWidth - 36;
+  const inModal = el.closest(".map-modal");
+  const w = inModal ? room : Math.max(Math.min(natural, room), natural * 0.62);
+  svg.style.width = `${w}px`;
+  svg.style.height = "auto";
 }
 
-let elkReady = null;
-async function useElk() {
-  if (elkReady === null) {
-    elkReady = import("https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0/dist/mermaid-layout-elk.esm.min.mjs")
-      .then((m) => { mermaid.registerLayoutLoaders(m.default); return true; })
-      .catch(() => false);
-  }
-  return elkReady;
-}
-
-let diagN = 0;
 async function draw(el, map, opts = {}) {
   if (Array.isArray(opts)) opts = { highlight: opts };
-  const src = toMermaid(map, opts);
-  const elk = await useElk();
-  const layouts = elk ? ["elk", "dagre"] : ["dagre"];
-  for (const layout of layouts) {
-    try {
-      const head = `---\nconfig:\n  layout: ${layout}\n  elk:\n    mergeEdges: false\n    nodePlacementStrategy: BRANDES_KOEPF\n---\n`;
-      const { svg } = await mermaid.render(`d${++diagN}`, head + src);
-      el.innerHTML = svg;
-      el.dataset.src = src;
-      return;
-    } catch (e) {
-      console.warn(`Mermaid ${layout} layout failed`, e);
-    }
+  try {
+    el.innerHTML = swimlaneSVG(map, opts).svg;
+    el.classList.remove("fit");
+    fitSvg(el);
+  } catch (e) {
+    el.innerHTML = `<p class="err">${esc(e.message)}</p>`;
   }
-  el.innerHTML = `<pre>${esc(src)}</pre>`;
 }
+window.addEventListener("resize", () => document.querySelectorAll(".map-frame").forEach(fitSvg));
 
 function expand(id) {
   const src = $(id);
@@ -395,6 +298,7 @@ function expand(id) {
   modal.onclick = (ev) => { if (ev.target === modal) close(); };
   document.addEventListener("keydown", function onKey(ev) { if (ev.key === "Escape") { close(); document.removeEventListener("keydown", onKey); } });
   document.body.appendChild(modal);
+  fitSvg(modal.querySelector(".map-frame"));
 }
 for (const b of document.querySelectorAll("[data-expand]")) b.onclick = () => expand(b.dataset.expand);
 
@@ -474,7 +378,7 @@ $("play").onclick = async () => {
       $("hoursStat").innerHTML = `<s>${fmt(s2a.work_min * s2a.volume_per_month / 60)}</s>${fmt(s2b.work_min * s2b.volume_per_month / 60)}`;
       $("openStat").textContent = m2.open_questions.map((q) => `${q.text} (${q.owner})`).join(" ") || "Nothing";
       $("playStatus").textContent = "The clerk confirmed the readback. Revision 2 is below.";
-      await draw($("diag2"), m2.map, ["S2", "S3"]);
+      await draw($("diag2"), m2.map, { rank: rank2, highlight: ["S2", "S3"] });
       $("afterConfirm").scrollIntoView({ behavior: "smooth", block: "start" });
     };
     $("dlSpec2").onclick = () => download("agent-spec-S2.md", spec2.markdown);
