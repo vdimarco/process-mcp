@@ -74,7 +74,8 @@
   .sliders label { display: flex; gap: 8px; align-items: center; }
   .sliders input[type=range] { padding: 0; }
   /* Process maps */
-  #mapHero { padding: 22px 22px 18px; }
+  #mapHero { background: transparent; border: 0; padding: 8px 0 4px; }
+  #mapHero .map-frame { background-color: #fdfcf9; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(27,29,31,.06); }
   .map-frame { position: relative; border: 1px solid var(--line); border-radius: 14px; background:
       radial-gradient(circle at 1px 1px, #e9e6df 1px, transparent 0) 0 0 / 18px 18px, #fdfcf9; padding: 18px; overflow: auto; min-height: 120px; }
   .map-frame svg { display: block; margin: 0 auto; height: auto; }
