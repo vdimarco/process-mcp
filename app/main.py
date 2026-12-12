@@ -195,6 +195,7 @@ def play_scenario() -> dict[str, Any]:
         "compare": svc.op_compare(mid, 1, 2),
         "rank2": svc.op_rank(map_id=mid, revision=2),
         "spec2": svc.op_spec("S2", map_id=mid, revision=2),
+        "export2": svc.op_export(map_id=mid, revision=2, format="mermaid")["text"],
     }
 
 

@@ -296,11 +296,11 @@ $("play").onclick = async () => {
   $("playStatus").textContent = "Running the manager's interview, then the clerk's review…";
   try {
     const out = await api("/api/scenario", {});
-    const { run, rev1: m1, rev2: m2, compare: cmp, rank2, spec2 } = out;
+    const { run, rev1: m1, rev2: m2, compare: cmp, rank2, spec2, export2 } = out;
     const s2a = m1.map.steps.find((s) => s.id === "S2"), s2b = m2.map.steps.find((s) => s.id === "S2");
-    $("volStat").innerHTML = `<s>${fmt(s2a.volume_per_month)}</s>${fmt(s2b.volume_per_month)}`;
-    $("hoursStat").innerHTML = `<s>${fmt(s2a.work_min * s2a.volume_per_month / 60)}</s>${fmt(s2b.work_min * s2b.volume_per_month / 60)}`;
-    $("openStat").textContent = m2.open_questions.map((q) => `${q.text} (${q.owner})`).join(" ") || "Nothing";
+    $("volStat").textContent = fmt(s2a.volume_per_month);
+    $("hoursStat").textContent = fmt(s2a.work_min * s2a.volume_per_month / 60);
+    $("openStat").textContent = m1.open_questions.map((q) => `${q.text} (${q.owner})`).join(" ") || "Nothing";
     $("timeline").innerHTML = [
       `<code>create_map</code> starts a blank map for the invoice process.`,
       `<code>start_session</code> opens a phone interview with the AP Manager. <code>record_consent</code> logs their yes before anything is captured.`,
@@ -320,11 +320,15 @@ $("play").onclick = async () => {
     $("confirmBtn").onclick = async () => {
       $("readbackBox").hidden = true;
       $("afterConfirm").hidden = false;
+      $("volStat").innerHTML = `<s>${fmt(s2a.volume_per_month)}</s>${fmt(s2b.volume_per_month)}`;
+      $("hoursStat").innerHTML = `<s>${fmt(s2a.work_min * s2a.volume_per_month / 60)}</s>${fmt(s2b.work_min * s2b.volume_per_month / 60)}`;
+      $("openStat").textContent = m2.open_questions.map((q) => `${q.text} (${q.owner})`).join(" ") || "Nothing";
+      $("playStatus").textContent = "The clerk confirmed the readback. Revision 2 is below.";
       await draw($("diag2"), m2.map, ["S2", "S3"]);
       $("afterConfirm").scrollIntoView({ behavior: "smooth", block: "start" });
     };
     $("dlSpec2").onclick = () => download("agent-spec-S2.md", spec2.markdown);
-    $("dlMap2").onclick = async () => download("invoice-approval-rev2.mmd", (await api("/api/export", { map_id: run.map_id, revision: 2, format: "mermaid" }).catch(() => ({ text: "" }))).text || "");
+    $("dlMap2").onclick = () => download("invoice-approval-rev2.mmd", export2);
     $("changes").innerHTML = cmp.changes.map((c) => {
       if (c.kind === "field") {
         const src = (c.sources || []).map((s) => `<div class="claim ${s.status}"><b>${esc(s.role)}</b> · ${s.status} · revision ${s.revision}: ${esc(fmt(s.value))}${s.excerpt ? ` · <q>${esc(s.excerpt)}</q>` : ""}</div>`).join("");
