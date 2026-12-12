@@ -70,6 +70,7 @@ def test_http_api(client):
     assert client.post("/api/parse", json={"source": src}).json()["steps"][1]["id"] == "S2"
     played = client.post("/api/scenario").json()
     assert played["spec2"]["revision"] == 2 and played["rank2"]["revision"] == 2
+    assert "S1 -- structured feed --> S3" in played["export2"]
     out = played["run"]
     spec = client.post("/api/spec", json={"map_id": out["map_id"], "step_id": "S2"}).json()
     assert spec["revision"] == 2 and "600 cases" in spec["scope"]

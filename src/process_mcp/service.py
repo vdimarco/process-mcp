@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from . import review as rv
+from .export import ExportFormat, export_map
 from .models import ProcessMap
 from .parse import MapFormat, parse_map
 from .rank import rank_steps
@@ -66,6 +67,14 @@ def op_spec(step_id: str, source: str | None = None, map_id: str | None = None, 
         out["map_id"] = map_id
         doc = _load(map_id)
         out["sources"] = {k: v for k, v in rv.snapshot(doc, rev)["sources"].items() if k.startswith(f"{step_id}.")}
+    return out
+
+
+def op_export(source: str | None = None, map_id: str | None = None, revision: int | None = None, format: ExportFormat = "mermaid") -> dict[str, Any]:
+    pmap, rev = resolve_map(source, map_id, revision)
+    out: dict[str, Any] = {"format": format, "revision": rev, "text": export_map(pmap, format)}
+    if map_id:
+        out["map_id"] = map_id
     return out
 
 

@@ -140,6 +140,18 @@ def spec(body: SourceIn) -> dict[str, Any]:
     return svc.op_spec(body.step_id, body.source, body.map_id, body.revision, body.context)
 
 
+class ExportIn(BaseModel):
+    source: str | None = None
+    map_id: str | None = None
+    revision: int | None = None
+    format: Literal["mermaid", "table"] = "mermaid"
+
+
+@app.post("/api/export")
+def export(body: ExportIn) -> dict[str, Any]:
+    return svc.op_export(body.source, body.map_id, body.revision, body.format)
+
+
 # --- Maps and reviews --------------------------------------------------------------
 
 
@@ -183,6 +195,7 @@ def play_scenario() -> dict[str, Any]:
         "compare": svc.op_compare(mid, 1, 2),
         "rank2": svc.op_rank(map_id=mid, revision=2),
         "spec2": svc.op_spec("S2", map_id=mid, revision=2),
+        "export2": svc.op_export(map_id=mid, revision=2, format="mermaid")["text"],
     }
 
 
