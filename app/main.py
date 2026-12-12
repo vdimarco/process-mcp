@@ -86,6 +86,33 @@ def health() -> dict[str, Any]:
     }
 
 
+@app.get("/api/selftest")
+async def selftest() -> dict[str, Any]:
+    """Call this deploy's own MCP endpoint in-process: initialize, list tools, rank the sample."""
+    headers = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://selftest") as c:
+        init = await c.post(
+            "/mcp",
+            headers=headers,
+            json={"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "selftest", "version": "0"}}},
+        )
+        tools = await c.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        call = await c.post(
+            "/mcp",
+            headers=headers,
+            json={"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "rank_steps", "arguments": {"source": (SAMPLES / "invoice-approval.mmd").read_text()}}},
+        )
+    result = call.json().get("result", {}) if call.status_code == 200 else {}
+    top = (result.get("structuredContent") or {}).get("steps", [{}])[0].get("id")
+    return {
+        "initialize": init.status_code,
+        "tools": [t["name"] for t in tools.json().get("result", {}).get("tools", [])] if tools.status_code == 200 else tools.status_code,
+        "rank_steps_top": top,
+        "ok": init.status_code == 200 and top == "S2",
+    }
+
+
 @app.get("/api/samples/{name}")
 def sample(name: str) -> dict[str, str]:
     files = {"mermaid": "invoice-approval.mmd", "table": "invoice-approval.md"}

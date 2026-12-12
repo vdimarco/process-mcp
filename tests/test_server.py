@@ -65,6 +65,7 @@ def client(tmp_path_factory):
 
 def test_http_api(client):
     assert client.get("/api/health").json()["ok"] is True
+    assert client.get("/api/selftest").json()["ok"] is True
     src = client.get("/api/samples/table").json()["source"]
     assert client.post("/api/parse", json={"source": src}).json()["steps"][1]["id"] == "S2"
     played = client.post("/api/scenario").json()

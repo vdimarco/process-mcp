@@ -84,16 +84,10 @@
       <div class="stat"><div class="k">Manual entry, hours a month</div><div class="v" id="hoursStat"></div></div>
       <div class="stat"><div class="k">Still unknown</div><div class="v" id="openStat" style="font-size:18px"></div></div>
     </div>
-    <div class="grid2">
-      <div>
-        <h3>Revision 1 · the manager's account</h3>
-        <div class="diagram" id="diag1"></div>
-      </div>
-      <div>
-        <h3>Revision 2 · after the clerk's review</h3>
-        <div class="diagram" id="diag2"></div>
-      </div>
-    </div>
+    <h3>Revision 1 · the manager's account on the call</h3>
+    <div class="diagram" id="diag1"></div>
+    <h3>Revision 2 · after the clerk confirmed the readback</h3>
+    <div class="diagram" id="diag2"></div>
     <h3>What changed, and who said it</h3>
     <div id="changes"></div>
     <h3>Ranking of revision 2</h3>
@@ -222,17 +216,18 @@ async function draw(el, map, highlight = []) {
 
 // --- Tables and specs ---------------------------------------------------------
 function rankTable(rank) {
+  const showWait = rank.steps.some((s) => s.wait_hours_per_month != null);
   const rows = rank.steps.map((s) => `
     <tr>
       <td>${s.rank}</td>
       <td><b>${esc(s.id)}</b> ${esc(s.name)}<div class="muted">${esc(s.who || "")}</div></td>
       <td class="num"><div class="bar"><i style="width:${s.score ?? 0}%"></i></div>${s.score ?? "?"}</td>
       <td><span class="badge ${s.mode === "assist" ? "warn" : ""}">${s.mode}</span></td>
-      <td class="num">${fmt(s.wait_hours_per_month)}</td>
+      ${showWait ? `<td class="num">${fmt(s.wait_hours_per_month)}</td>` : ""}
       <td class="num">${fmt(s.work_hours_per_month)}</td>
     </tr>`).join("");
   return `<p><b>${esc(rank.headline)}</b></p>
-    <table><thead><tr><th>#</th><th>Step</th><th>Fit</th><th>Mode</th><th>Queue h/mo</th><th>Work h/mo</th></tr></thead><tbody>${rows}</tbody></table>`;
+    <table><thead><tr><th>#</th><th>Step</th><th>Fit</th><th>Mode</th>${showWait ? "<th>Queue h/mo</th>" : ""}<th>Work h/mo</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function md(text) {
