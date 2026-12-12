@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Process Map MCP</title>
+<meta name="description" content="Map how work really moves between people, check it with the people who do it, then hand the reviewed map to an agent.">
+<style>
+  :root {
+    --ink: #1b1d1f; --muted: #5d6166; --line: #e3e1dc; --paper: #fbfaf7; --card: #ffffff;
+    --accent: #1f5f4a; --accent-soft: #e5f0eb; --warn: #8a4b0f; --warn-soft: #fbefe1; --old: #9a9a9a;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--paper); }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+  header h1 { font-size: 34px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  header p.lede { font-size: 19px; color: var(--muted); margin: 0 0 18px; max-width: 760px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; margin: 20px 0; }
+  section h2 { font-size: 21px; margin: 0 0 4px; }
+  section > p.sub { color: var(--muted); margin: 0 0 16px; }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input, select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; }
+  textarea { width: 100%; min-height: 220px; font: 13px/1.45 var(--mono); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .big { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0; }
+  .stat { flex: 1 1 200px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat .k { font-size: 13px; color: var(--muted); }
+  .stat .v { font-size: 26px; font-weight: 700; }
+  .stat .v s { color: var(--old); font-weight: 500; margin-right: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td.num { font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: var(--accent-soft); border-radius: 4px; overflow: hidden; min-width: 60px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  .diagram { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; min-height: 80px; }
+  .claim { border-left: 3px solid var(--line); padding: 6px 10px; margin: 6px 0; font-size: 14px; }
+  .claim.confirmed { border-color: var(--accent); }
+  .claim.superseded { color: var(--old); }
+  .claim q { font-style: italic; }
+  .spec h3 { margin: 14px 0 6px; font-size: 18px; }
+  .spec p, .spec li { font-size: 15px; }
+  .muted { color: var(--muted); }
+  .err { color: #a3261b; font-weight: 600; }
+  code, pre { font-family: var(--mono); font-size: 13px; }
+  pre { background: #f3f1ec; border-radius: 8px; padding: 12px; overflow-x: auto; }
+  .tabs button { background: transparent; color: var(--muted); border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 6px 4px; margin-right: 14px; }
+  .tabs button.on { color: var(--ink); border-color: var(--accent); }
+  .field-btn { background: none; border: 0; color: var(--accent); text-decoration: underline dotted; padding: 0; font-weight: 600; cursor: pointer; }
+  footer { color: var(--muted); font-size: 14px; margin-top: 30px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="badge">Agent Stack 48 · Tools &amp; Toolkits for AI Agents</span>
+  <h1>Process Map MCP</h1>
+  <p class="lede">An agent interviews the person who owns a process, checks the map with the people who do the work, and hands the reviewed map to any MCP client to rank the steps and draft an agent spec.</p>
+  <div class="row">
+    <span class="muted">MCP endpoint:</span>
+    <code id="endpoint"></code>
+    <button class="ghost" id="copyEndpoint" type="button">Copy</button>
+    <span id="storeBadge"></span>
+  </div>
+</header>
+
+<section id="scenario">
+  <h2>One follow-up changes what you would automate</h2>
+  <p class="sub">A fictional invoice process. The AP manager describes it on a call. The AP clerk then reviews it in a separate meeting and corrects one fact. Press play to run both sessions through the same tools a voice agent calls.</p>
+  <div class="row">
+    <button id="play" type="button">Play the interview and the review</button>
+    <span id="playStatus" class="muted"></span>
+  </div>
+  <div id="scenarioOut" hidden>
+    <div class="big">
+      <div class="stat"><div class="k">Invoices keyed by hand each month</div><div class="v" id="volStat"></div></div>
+      <div class="stat"><div class="k">Manual entry, hours a month</div><div class="v" id="hoursStat"></div></div>
+      <div class="stat"><div class="k">Still unknown</div><div class="v" id="openStat" style="font-size:18px"></div></div>
+    </div>
+    <div class="grid2">
+      <div>
+        <h3>Revision 1 · the manager's account</h3>
+        <div class="diagram" id="diag1"></div>
+      </div>
+      <div>
+        <h3>Revision 2 · after the clerk's review</h3>
+        <div class="diagram" id="diag2"></div>
+      </div>
+    </div>
+    <h3>What changed, and who said it</h3>
+    <div id="changes"></div>
+    <h3>Ranking of revision 2</h3>
+    <div id="rank2"></div>
+    <h3>Agent spec for manual entry (S2), from revision 2</h3>
+    <div class="spec" id="spec2"></div>
+  </div>
+</section>
+
+<section id="try">
+  <h2>Try it on a map</h2>
+  <p class="sub">Paste a Mermaid flowchart (one swimlane per role, step facts in <code>%% @ID</code> comments) or a Markdown step table. Nothing you paste here is saved.</p>
+  <div class="row" style="margin-bottom:8px">
+    <button class="ghost" type="button" data-sample="mermaid">Load the Mermaid sample</button>
+    <button class="ghost" type="button" data-sample="table">Load the table sample</button>
+  </div>
+  <textarea id="source" spellcheck="false"></textarea>
+  <div class="row" style="margin-top:10px">
+    <button id="runRank" type="button">Parse and rank</button>
+    <select id="stepPick" disabled><option>Pick a step</option></select>
+    <button id="runSpec" type="button" class="ghost" disabled>Draft the agent spec</button>
+    <span id="tryStatus" class="muted"></span>
+  </div>
+  <div id="tryOut" hidden>
+    <h3>The map</h3>
+    <div class="diagram" id="diagTry"></div>
+    <p id="warnings" class="muted"></p>
+    <h3>Ranking</h3>
+    <div id="rankTry"></div>
+    <div class="spec" id="specTry"></div>
+  </div>
+</section>
+
+<section id="voice">
+  <h2>Talk to the mapper</h2>
+  <p class="sub">The voice agent runs on ElevenLabs. It calls you back by phone, or joins a Zoom or Google Meet as a named AI participant, and asks your permission before it captures anything. Use fictional data.</p>
+  <div id="voiceState" class="muted"></div>
+  <div class="grid2" style="margin-top:10px">
+    <form id="callForm" class="row">
+      <input id="callPhone" placeholder="+1 416 555 0100" autocomplete="tel" required>
+      <input id="callRole" placeholder="Your role, for example AP Manager" required>
+      <button type="submit" id="callBtn">Call me</button>
+    </form>
+    <form id="meetForm" class="row">
+      <input id="meetUrl" placeholder="Zoom or Meet link" required>
+      <input id="meetRole" placeholder="Your role, for example AP Clerk" required>
+      <button type="submit" id="meetBtn">Join my meeting</button>
+    </form>
+  </div>
+  <p id="voiceStatus" class="muted"></p>
+</section>
+
+<section>
+  <h2>Use it from your MCP client</h2>
+  <p class="sub">Three analysis tools (<code>parse_map</code>, <code>rank_steps</code>, <code>draft_agent_spec</code>) plus the session tools a voice agent uses to build and review a map.</p>
+  <pre id="config"></pre>
+  <p class="muted">Claude Code: <code id="ccCmd"></code></p>
+</section>
+
+<footer>
+  All data on this page is fictional. Code: <a href="https://github.com/vdimarco/process-mcp">github.com/vdimarco/process-mcp</a>.
+</footer>
+</main>
+
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: false, theme: "neutral", flowchart: { htmlLabels: true, curve: "basis" } });
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n) => (n == null ? "unknown" : Number(n).toLocaleString("en-US", { maximumFractionDigits: n < 10 ? 1 : 0 }));
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || data.detail || `Request failed (${r.status})`);
+  return data;
+}
+
+const endpoint = `${location.origin}/mcp`;
+$("endpoint").textContent = endpoint;
+$("copyEndpoint").onclick = () => navigator.clipboard.writeText(endpoint);
+$("config").textContent = JSON.stringify({ mcpServers: { "process-map": { type: "http", url: endpoint } } }, null, 2);
+$("ccCmd").textContent = `claude mcp add --transport http process-map ${endpoint}`;
+
+// --- Diagrams -------------------------------------------------------------
+function toMermaid(map) {
+  const lanes = new Map();
+  for (const s of map.steps) {
+    const who = s.who || "Unassigned";
+    if (!lanes.has(who)) lanes.set(who, []);
+    lanes.get(who).push(s);
+  }
+  const label = (t) => String(t).replace(/["\[\]{}()<>|#]/g, " ").trim();
+  const node = (s) => {
+    const t = `${s.id}: ${label(s.name)}`;
+    if (s.kind === "decision") return `${s.id}{"${t}"}`;
+    if (s.kind === "start" || s.kind === "end") return `${s.id}(["${t}"])`;
+    return `${s.id}["${t}"]`;
+  };
+  const out = ["flowchart LR"];
+  let i = 0;
+  for (const [who, steps] of lanes) {
+    out.push(`  subgraph L${i++}["${label(who)}"]`);
+    for (const s of steps) out.push(`    ${node(s)}`);
+    out.push("  end");
+  }
+  for (const e of map.edges) {
+    const parts = [e.label, e.volume_per_month ? `${fmt(e.volume_per_month)}/mo` : null].filter(Boolean).map(label);
+    out.push(parts.length ? `  ${e.from} -->|"${parts.join(" · ")}"| ${e.to}` : `  ${e.from} --> ${e.to}`);
+  }
+  return out.join("\n");
+}
+
+let diagN = 0;
+async function draw(el, map, highlight = []) {
+  let src = toMermaid(map);
+  if (highlight.length) src += `\n  classDef hot fill:#e5f0eb,stroke:#1f5f4a,stroke-width:2px\n  class ${highlight.join(",")} hot`;
+  try {
+    const { svg } = await mermaid.render(`d${++diagN}`, src);
+    el.innerHTML = svg;
+  } catch (e) {
+    el.innerHTML = `<pre>${esc(src)}</pre>`;
+  }
+}
+
+// --- Tables and specs ---------------------------------------------------------
+function rankTable(rank) {
+  const rows = rank.steps.map((s) => `
+    <tr>
+      <td>${s.rank}</td>
+      <td><b>${esc(s.id)}</b> ${esc(s.name)}<div class="muted">${esc(s.who || "")}</div></td>
+      <td class="num"><div class="bar"><i style="width:${s.score ?? 0}%"></i></div>${s.score ?? "?"}</td>
+      <td><span class="badge ${s.mode === "assist" ? "warn" : ""}">${s.mode}</span></td>
+      <td class="num">${fmt(s.wait_hours_per_month)}</td>
+      <td class="num">${fmt(s.work_hours_per_month)}</td>
+    </tr>`).join("");
+  return `<p><b>${esc(rank.headline)}</b></p>
+    <table><thead><tr><th>#</th><th>Step</th><th>Fit</th><th>Mode</th><th>Queue h/mo</th><th>Work h/mo</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function md(text) {
+  const lines = text.split("\n");
+  let html = "", inList = false;
+  const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  for (const ln of lines) {
+    if (ln.startsWith("- ")) { if (!inList) { html += "<ul>"; inList = true; } html += `<li>${inline(ln.slice(2))}</li>`; continue; }
+    if (inList) { html += "</ul>"; inList = false; }
+    if (ln.startsWith("# ")) html += `<h3>${inline(ln.slice(2))}</h3>`;
+    else if (ln.trim()) html += `<p>${inline(ln)}</p>`;
+  }
+  return html + (inList ? "</ul>" : "");
+}
+
+// --- Scenario --------------------------------------------------------------
+$("play").onclick = async () => {
+  const btn = $("play");
+  btn.disabled = true;
+  $("playStatus").textContent = "Running the manager's interview, then the clerk's review…";
+  try {
+    const out = await api("/api/scenario", {});
+    const { run, rev1: m1, rev2: m2, compare: cmp, rank2, spec2 } = out;
+    const s2a = m1.map.steps.find((s) => s.id === "S2"), s2b = m2.map.steps.find((s) => s.id === "S2");
+    $("volStat").innerHTML = `<s>${fmt(s2a.volume_per_month)}</s>${fmt(s2b.volume_per_month)}`;
+    $("hoursStat").innerHTML = `<s>${fmt(s2a.work_min * s2a.volume_per_month / 60)}</s>${fmt(s2b.work_min * s2b.volume_per_month / 60)}`;
+    $("openStat").textContent = m2.open_questions.map((q) => `${q.text} (${q.owner})`).join(" ") || "Nothing";
+    $("scenarioOut").hidden = false;
+    await draw($("diag1"), m1.map, ["S2"]);
+    await draw($("diag2"), m2.map, ["S2", "S3"]);
+    $("changes").innerHTML = cmp.changes.map((c) => {
+      if (c.kind === "field") {
+        const src = (c.sources || []).map((s) => `<div class="claim ${s.status}"><b>${esc(s.role)}</b> · ${s.status} · revision ${s.revision}: ${esc(fmt(s.value))}${s.excerpt ? ` · <q>${esc(s.excerpt)}</q>` : ""}</div>`).join("");
+        return `<p><b>${esc(c.name)}</b>: ${esc(c.field.replaceAll("_", " "))} ${fmt(c.before)} → ${fmt(c.after)}</p>${src}`;
+      }
+      if (c.kind === "edge_added") return `<p><b>New path</b>: ${esc(c.edge.from)} → ${esc(c.edge.to)}${c.edge.label ? ` (${esc(c.edge.label)})` : ""}${c.edge.volume_per_month ? `, ${fmt(c.edge.volume_per_month)} a month` : ""}</p>`;
+      if (c.kind === "edge_volume") return `<p><b>Path volume</b>: ${esc(c.edge.from)} → ${esc(c.edge.to)} ${fmt(c.before)} → ${fmt(c.after)} a month</p>`;
+      return `<p>${esc(c.kind)}</p>`;
+    }).join("");
+    $("rank2").innerHTML = rankTable(rank2);
+    $("spec2").innerHTML = md(spec2.markdown);
+    $("playStatus").textContent = `Map ${run.map_id}, revision 2. The readback the clerk confirmed: “${run.readback}”`;
+  } catch (e) {
+    $("playStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+// --- Try it ----------------------------------------------------------------
+for (const b of document.querySelectorAll("[data-sample]")) {
+  b.onclick = async () => { $("source").value = (await api(`/api/samples/${b.dataset.sample}`)).source; };
+}
+api("/api/samples/mermaid").then((d) => { if (!$("source").value) $("source").value = d.source; }).catch(() => {});
+
+$("runRank").onclick = async () => {
+  $("tryStatus").textContent = "";
+  try {
+    const source = $("source").value;
+    const [map, rank] = await Promise.all([api("/api/parse", { source }), api("/api/rank", { source })]);
+    $("tryOut").hidden = false;
+    await draw($("diagTry"), map);
+    $("warnings").textContent = map.warnings.length ? `Gaps: ${map.warnings.join(" ")}` : "No gaps found.";
+    $("rankTry").innerHTML = rankTable(rank);
+    $("stepPick").innerHTML = rank.steps.map((s) => `<option value="${esc(s.id)}">${esc(s.id)} · ${esc(s.name)}</option>`).join("");
+    $("stepPick").disabled = $("runSpec").disabled = false;
+    $("specTry").innerHTML = "";
+  } catch (e) {
+    $("tryStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  }
+};
+$("runSpec").onclick = async () => {
+  try {
+    const spec = await api("/api/spec", { source: $("source").value, step_id: $("stepPick").value });
+    $("specTry").innerHTML = md(spec.markdown);
+  } catch (e) {
+    $("tryStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  }
+};
+
+// --- Voice -----------------------------------------------------------------
+let voiceMap = null;
+async function ensureMap() {
+  if (!voiceMap) voiceMap = (await api("/api/maps", { title: "Invoice approval (fictional, live session)" })).map_id;
+  return voiceMap;
+}
+api("/api/health").then((h) => {
+  $("storeBadge").innerHTML = h.durable ? "" : '<span class="badge warn">Demo storage resets between requests</span>';
+  $("callBtn").disabled = !h.voice.call;
+  $("meetBtn").disabled = !h.voice.meeting;
+  const pending = [!h.voice.call && "phone", !h.voice.meeting && "meetings"].filter(Boolean);
+  $("voiceState").textContent = pending.length ? `Not switched on for this deploy yet: ${pending.join(" and ")}.` : "";
+});
+$("callForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  try {
+    const map_id = await ensureMap();
+    const r = await api("/api/call", { map_id, role: $("callRole").value, phone: $("callPhone").value.replace(/[\s()-]/g, ""), kind: "interview" });
+    $("voiceStatus").textContent = `Calling you now. Session ${r.session_id}.`;
+  } catch (e) { $("voiceStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+$("meetForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  try {
+    const map_id = await ensureMap();
+    const r = await api("/api/meeting", { map_id, role: $("meetRole").value, meeting_url: $("meetUrl").value, kind: "review" });
+    $("voiceStatus").textContent = `The mapper is joining. Admit "Process Mapper (AI)" from the waiting room. Session ${r.session_id}.`;
+  } catch (e) { $("voiceStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+</script>
+</body>
+</html>
