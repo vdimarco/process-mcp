@@ -137,6 +137,8 @@ def _apply_facts(step: Step, facts: dict[str, str], warnings: list[str]) -> None
 def _finish(title: str | None, steps: list[Step], edges: list[Edge], warnings: list[str]) -> ProcessMap:
     if not steps:
         raise MapParseError("No steps found. Use a Mermaid flowchart or a Markdown table with an ID column.")
+    if len(steps) > MAX_STEPS:
+        raise MapParseError(f"The map has {len(steps)} steps. The limit is {MAX_STEPS}.")
     ids = {s.id for s in steps}
     kept: list[Edge] = []
     for e in edges:
@@ -384,9 +386,15 @@ def detect_format(source: str) -> Literal["mermaid", "table"]:
     return "table"
 
 
+MAX_SOURCE_CHARS = 200_000
+MAX_STEPS = 500
+
+
 def parse_map(source: str, format: MapFormat = "auto") -> ProcessMap:
     if not source or not source.strip():
         raise MapParseError("The map is empty.")
+    if len(source) > MAX_SOURCE_CHARS:
+        raise MapParseError(f"The map is too long ({len(source):,} characters). The limit is {MAX_SOURCE_CHARS:,}.")
     fmt = detect_format(source) if format == "auto" else format
     if fmt == "mermaid":
         return parse_mermaid(source)

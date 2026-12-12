@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Process Map MCP</title>
 <meta name="description" content="Map how work really moves between people, check it with the people who do it, then hand the reviewed map to an agent.">
+<meta property="og:title" content="Process Map MCP: Interviews to Agent Specs">
+<meta property="og:description" content="An MCP server that maps a process from interviews, checks it with the people who do the work, then ranks which steps an agent should take and writes the agent spec.">
+<meta property="og:image" content="https://process-mcp.vercel.app/og.png">
+<meta property="og:url" content="https://process-mcp.vercel.app/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5f4a'/%3E%3Ccircle cx='9' cy='16' r='3.5' fill='white'/%3E%3Ccircle cx='23' cy='9' r='3.5' fill='white'/%3E%3Ccircle cx='23' cy='23' r='3.5' fill='white'/%3E%3Cpath d='M12 15l8-5M12 17l8 5' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
 <style>
   :root {
     --ink: #1b1d1f; --muted: #5d6166; --line: #e3e1dc; --paper: #fbfaf7; --card: #ffffff;
@@ -55,6 +62,16 @@
   .tabs button.on { color: var(--ink); border-color: var(--accent); }
   .field-btn { background: none; border: 0; color: var(--accent); text-decoration: underline dotted; padding: 0; font-weight: 600; cursor: pointer; }
   footer { color: var(--muted); font-size: 14px; margin-top: 30px; }
+  .steps { list-style: none; padding: 0; margin: 10px 0; counter-reset: st; }
+  .steps li { position: relative; padding: 6px 0 6px 34px; border-left: 2px solid var(--line); margin-left: 11px; font-size: 14px; }
+  .steps li::before { counter-increment: st; content: counter(st); position: absolute; left: -12px; top: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .steps li code { background: var(--accent-soft); color: var(--accent); padding: 1px 5px; border-radius: 4px; }
+  .readback { border: 2px solid var(--accent); border-radius: 10px; padding: 14px 16px; margin: 14px 0; background: var(--accent-soft); }
+  .readback p { margin: 4px 0; }
+  tr.pick { cursor: pointer; } tr.pick:hover { background: #f6f5f1; }
+  .sliders { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0; font-size: 14px; }
+  .sliders label { display: flex; gap: 8px; align-items: center; }
+  .sliders input[type=range] { padding: 0; }
 </style>
 </head>
 <body>
@@ -84,8 +101,18 @@
       <div class="stat"><div class="k">Manual entry, hours a month</div><div class="v" id="hoursStat"></div></div>
       <div class="stat"><div class="k">Still unknown</div><div class="v" id="openStat" style="font-size:18px"></div></div>
     </div>
+    <h3>What the voice agent did, as MCP tool calls</h3>
+    <ol class="steps" id="timeline"></ol>
     <h3>Revision 1 · the manager's account on the call</h3>
     <div class="diagram" id="diag1"></div>
+    <div class="readback" id="readbackBox">
+      <p class="muted">The clerk, in a separate meeting:</p>
+      <p><q id="clerkWords"></q></p>
+      <p class="muted" style="margin-top:10px">The agent reads the correction back before it changes anything:</p>
+      <p><b id="readbackText"></b></p>
+      <div class="row" style="margin-top:10px"><button id="confirmBtn" type="button">The clerk says yes</button><span class="muted">Nothing changes until this yes. A no keeps revision 1 and records a dispute.</span></div>
+    </div>
+    <div id="afterConfirm" hidden>
     <h3>Revision 2 · after the clerk confirmed the readback</h3>
     <div class="diagram" id="diag2"></div>
     <h3>What changed, and who said it</h3>
@@ -93,7 +120,9 @@
     <h3>Ranking of revision 2</h3>
     <div id="rank2"></div>
     <h3>Agent spec for manual entry (S2), from revision 2</h3>
+    <div class="row"><button class="ghost" type="button" id="dlSpec2">Download the spec</button><button class="ghost" type="button" id="dlMap2">Download revision 2 as Mermaid</button></div>
     <div class="spec" id="spec2"></div>
+    </div>
   </div>
 </section>
 
@@ -105,6 +134,12 @@
     <button class="ghost" type="button" data-sample="table">Load the table sample</button>
   </div>
   <textarea id="source" spellcheck="false"></textarea>
+  <div class="sliders">
+    <span class="muted">Ranking weights:</span>
+    <label>Queue time <input type="range" min="0" max="100" value="40" data-w="wait"><b>40</b></label>
+    <label>Hands-on time <input type="range" min="0" max="100" value="30" data-w="work"><b>30</b></label>
+    <label>Rule-bound <input type="range" min="0" max="100" value="30" data-w="rules"><b>30</b></label>
+  </div>
   <div class="row" style="margin-top:10px">
     <button id="runRank" type="button">Parse and rank</button>
     <select id="stepPick" disabled><option>Pick a step</option></select>
@@ -115,8 +150,11 @@
     <h3>The map</h3>
     <div class="diagram" id="diagTry"></div>
     <p id="warnings" class="muted"></p>
+    <div class="row"><button class="ghost" type="button" data-export="mermaid">Download as Mermaid</button><button class="ghost" type="button" data-export="table">Download as a table</button></div>
     <h3>Ranking</h3>
+    <p class="muted">Click a step to draft its agent spec.</p>
     <div id="rankTry"></div>
+    <div class="row" id="specTryBar" hidden><button class="ghost" type="button" id="dlSpecTry">Download the spec</button></div>
     <div class="spec" id="specTry"></div>
   </div>
 </section>
@@ -142,7 +180,7 @@
 
 <section>
   <h2>Use it from your MCP client</h2>
-  <p class="sub">Three analysis tools (<code>parse_map</code>, <code>rank_steps</code>, <code>draft_agent_spec</code>) plus the session tools a voice agent uses to build and review a map.</p>
+  <p class="sub">Analysis tools (<code>parse_map</code>, <code>rank_steps</code>, <code>draft_agent_spec</code>, <code>export_map</code>), the session tools a voice agent uses to build and review a map, the sample maps as resources, and three prompts: <code>map_interview</code>, <code>review_call</code> and <code>automation_brief</code>.</p>
   <pre id="config"></pre>
   <p class="muted">Claude Code: <code id="ccCmd"></code></p>
 </section>
@@ -165,6 +203,14 @@ async function api(path, body) {
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || data.detail || `Request failed (${r.status})`);
   return data;
+}
+
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 const endpoint = `${location.origin}/mcp`;
@@ -215,10 +261,10 @@ async function draw(el, map, highlight = []) {
 }
 
 // --- Tables and specs ---------------------------------------------------------
-function rankTable(rank) {
+function rankTable(rank, pickable = false) {
   const showWait = rank.steps.some((s) => s.wait_hours_per_month != null);
   const rows = rank.steps.map((s) => `
-    <tr>
+    <tr${pickable ? ` class="pick" data-step="${esc(s.id)}"` : ""}>
       <td>${s.rank}</td>
       <td><b>${esc(s.id)}</b> ${esc(s.name)}<div class="muted">${esc(s.who || "")}</div></td>
       <td class="num"><div class="bar"><i style="width:${s.score ?? 0}%"></i></div>${s.score ?? "?"}</td>
@@ -255,9 +301,30 @@ $("play").onclick = async () => {
     $("volStat").innerHTML = `<s>${fmt(s2a.volume_per_month)}</s>${fmt(s2b.volume_per_month)}`;
     $("hoursStat").innerHTML = `<s>${fmt(s2a.work_min * s2a.volume_per_month / 60)}</s>${fmt(s2b.work_min * s2b.volume_per_month / 60)}`;
     $("openStat").textContent = m2.open_questions.map((q) => `${q.text} (${q.owner})`).join(" ") || "Nothing";
+    $("timeline").innerHTML = [
+      `<code>create_map</code> starts a blank map for the invoice process.`,
+      `<code>start_session</code> opens a phone interview with the AP Manager. <code>record_consent</code> logs their yes before anything is captured.`,
+      `<code>add_claims</code> saves the manager's walkthrough as revision 1, every fact tagged with their role and words. It stays provisional.`,
+      `A second <code>start_session</code> opens a review meeting with the AP Clerk, scoped to intake (S1 to S3), and records consent.`,
+      `<code>propose_correction</code> saves the clerk's change as pending and returns a readback.`,
+      `<code>confirm_correction</code> applies it only after the clerk says yes. Revision 2 keeps both accounts.`,
+      `<code>compare_revisions</code>, <code>rank_steps</code> and <code>draft_agent_spec</code> run on revision 2.`,
+    ].map((x) => `<li>${x}</li>`).join("");
+    const clerkClaim = (cmp.changes.find((c) => c.kind === "field" && c.step_id === "S2")?.sources || []).find((s) => s.revision === 2 && s.excerpt);
+    $("clerkWords").textContent = clerkClaim?.excerpt || "Of the roughly 900 a month, 300 come through the structured feed. I only key the other 600.";
+    $("readbackText").textContent = run.readback;
+    $("afterConfirm").hidden = true;
+    $("readbackBox").hidden = false;
     $("scenarioOut").hidden = false;
     await draw($("diag1"), m1.map, ["S2"]);
-    await draw($("diag2"), m2.map, ["S2", "S3"]);
+    $("confirmBtn").onclick = async () => {
+      $("readbackBox").hidden = true;
+      $("afterConfirm").hidden = false;
+      await draw($("diag2"), m2.map, ["S2", "S3"]);
+      $("afterConfirm").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    $("dlSpec2").onclick = () => download("agent-spec-S2.md", spec2.markdown);
+    $("dlMap2").onclick = async () => download("invoice-approval-rev2.mmd", (await api("/api/export", { map_id: run.map_id, revision: 2, format: "mermaid" }).catch(() => ({ text: "" }))).text || "");
     $("changes").innerHTML = cmp.changes.map((c) => {
       if (c.kind === "field") {
         const src = (c.sources || []).map((s) => `<div class="claim ${s.status}"><b>${esc(s.role)}</b> · ${s.status} · revision ${s.revision}: ${esc(fmt(s.value))}${s.excerpt ? ` · <q>${esc(s.excerpt)}</q>` : ""}</div>`).join("");
@@ -269,7 +336,7 @@ $("play").onclick = async () => {
     }).join("");
     $("rank2").innerHTML = rankTable(rank2);
     $("spec2").innerHTML = md(spec2.markdown);
-    $("playStatus").textContent = `Map ${run.map_id}, revision 2. The readback the clerk confirmed: “${run.readback}”`;
+    $("playStatus").textContent = "Revision 1 is ready. Check the readback below.";
   } catch (e) {
     $("playStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`;
   } finally {
@@ -283,30 +350,57 @@ for (const b of document.querySelectorAll("[data-sample]")) {
 }
 api("/api/samples/mermaid").then((d) => { if (!$("source").value) $("source").value = d.source; }).catch(() => {});
 
+function weights() {
+  const w = {};
+  for (const r of document.querySelectorAll("[data-w]")) w[r.dataset.w] = Number(r.value) / 100;
+  return w;
+}
+for (const r of document.querySelectorAll("[data-w]")) {
+  r.oninput = () => { r.nextElementSibling.textContent = r.value; };
+  r.onchange = () => { if (!$("tryOut").hidden) $("runRank").click(); };
+}
+for (const b of document.querySelectorAll("[data-export]")) {
+  b.onclick = async () => {
+    try {
+      const out = await api("/api/export", { source: $("source").value, format: b.dataset.export });
+      download(b.dataset.export === "mermaid" ? "process-map.mmd" : "process-map.md", out.text);
+    } catch (e) { $("tryStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  };
+}
+let lastSpec = "";
+$("dlSpecTry").onclick = () => download(`agent-spec-${$("stepPick").value}.md`, lastSpec);
+async function specFor(id) {
+  try {
+    $("stepPick").value = id;
+    const spec = await api("/api/spec", { source: $("source").value, step_id: id });
+    lastSpec = spec.markdown;
+    $("specTry").innerHTML = md(spec.markdown);
+    $("specTryBar").hidden = false;
+    $("specTryBar").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    $("tryStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  }
+}
+
 $("runRank").onclick = async () => {
   $("tryStatus").textContent = "";
   try {
     const source = $("source").value;
-    const [map, rank] = await Promise.all([api("/api/parse", { source }), api("/api/rank", { source })]);
+    const [map, rank] = await Promise.all([api("/api/parse", { source }), api("/api/rank", { source, weights: weights() })]);
     $("tryOut").hidden = false;
     await draw($("diagTry"), map);
     $("warnings").textContent = map.warnings.length ? `Gaps: ${map.warnings.join(" ")}` : "No gaps found.";
-    $("rankTry").innerHTML = rankTable(rank);
+    $("rankTry").innerHTML = rankTable(rank, true);
+    for (const tr of $("rankTry").querySelectorAll("tr.pick")) tr.onclick = () => specFor(tr.dataset.step);
     $("stepPick").innerHTML = rank.steps.map((s) => `<option value="${esc(s.id)}">${esc(s.id)} · ${esc(s.name)}</option>`).join("");
     $("stepPick").disabled = $("runSpec").disabled = false;
     $("specTry").innerHTML = "";
+    $("specTryBar").hidden = true;
   } catch (e) {
     $("tryStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`;
   }
 };
-$("runSpec").onclick = async () => {
-  try {
-    const spec = await api("/api/spec", { source: $("source").value, step_id: $("stepPick").value });
-    $("specTry").innerHTML = md(spec.markdown);
-  } catch (e) {
-    $("tryStatus").innerHTML = `<span class="err">${esc(e.message)}</span>`;
-  }
-};
+$("runSpec").onclick = () => specFor($("stepPick").value);
 
 // --- Voice -----------------------------------------------------------------
 let voiceMap = null;
@@ -319,7 +413,7 @@ api("/api/health").then((h) => {
   $("callBtn").disabled = !h.voice.call;
   $("meetBtn").disabled = !h.voice.meeting;
   const pending = [!h.voice.call && "phone", !h.voice.meeting && "meetings"].filter(Boolean);
-  $("voiceState").textContent = pending.length ? `Not switched on for this deploy yet: ${pending.join(" and ")}.` : "";
+  $("voiceState").textContent = pending.length ? `Not switched on for this deploy yet: ${pending.join(" and ")}. The Play button above runs the same tool calls the voice agent makes on a call.` : "";
 });
 $("callForm").onsubmit = async (ev) => {
   ev.preventDefault();
